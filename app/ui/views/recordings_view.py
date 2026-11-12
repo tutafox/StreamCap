@@ -1,4 +1,7 @@
 import asyncio
+import json
+import os
+import time
 import uuid
 
 import flet as ft
@@ -164,6 +167,12 @@ class RecordingsPage(PageBase):
                 icon_color=ft.Colors.PRIMARY,
                 tooltip=self._["batch_delete"],
                 on_click=self.delete_monitor_recordings_on_click,
+            ),
+            ft.IconButton(
+                icon=ft.Icons.FILE_DOWNLOAD,
+                icon_color=ft.Colors.PRIMARY,
+                tooltip=self._["export_recording_list"],
+                on_click=self.export_recordings_on_click,
             ),
         ]
 
@@ -649,6 +658,47 @@ class RecordingsPage(PageBase):
         batch_delete_alert_dialog.open = True
         self.app.dialog_area.content = batch_delete_alert_dialog
         self.page.update()
+
+    async def export_recordings_on_click(self, _e):
+        """Export the recording list grouped by platform to a txt file."""
+        try:
+            with open(self.app.config_manager.recordings_config_path, "r", encoding="utf-8") as file:
+                recordings = json.load(file)
+
+            platform_groups = {}
+            for recording in recordings:
+                url = (recording.get("url") or "").strip()
+                if not url:
+                    continue
+
+                streamer_name = (recording.get("streamer_name") or "").strip()
+                platform = recording.get("platform") or recording.get("platform_key")
+                if not platform:
+                    platform, platform_key = get_platform_info(url)
+                    platform = platform or platform_key or "Unknown"
+                platform_groups.setdefault(platform, []).append(f"{url}\t\t\t{streamer_name}")
+
+            save_dir = self.app.settings.get_video_save_path()
+            os.makedirs(save_dir, exist_ok=True)
+            export_path = os.path.join(save_dir, f"recordings_export_{time.strftime('%Y%m%d_%H%M%S')}.txt")
+
+            lines = []
+            for platform, entries in platform_groups.items():
+                lines.append(f"[{platform}]")
+                lines.extend(entries)
+                lines.append("")
+
+            with open(export_path, "w", encoding="utf-8") as file:
+                file.write("\n".join(lines))
+
+            await self.app.snack_bar.show_snack_bar(
+                self._["export_recording_list_success_tip"], bgcolor=ft.Colors.PRIMARY
+            )
+        except Exception as e:
+            logger.error(f"Failed to export recording list: {e}")
+            await self.app.snack_bar.show_snack_bar(
+                self._["export_recording_list_failed_tip"], bgcolor=ft.Colors.ERROR
+            )
 
     async def delete_all_recording_cards(self):
         self.recording_card_area.content.controls.clear()

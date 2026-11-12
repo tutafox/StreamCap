@@ -559,6 +559,14 @@ class RecordingDialog:
             shape=ft.RoundedRectangleBorder(radius=10),
         )
 
+        url_field.autofocus = True
+
+        async def on_url_submit(e):
+            if not dialog.actions[1].disabled:
+                await on_confirm(e)
+
+        url_field.on_submit = on_url_submit
+
         self.page.overlay.append(dialog)
         self.page.update()
 
