@@ -79,6 +79,8 @@
   },
   "recording_dialog": {
     "input_live_link": "Enter Live Room URL",
+    "select_platform": "Select Live Platform",
+    "monitor_status_on_add": "Auto-monitor after adding",
     "example": "Example",
     "select_resolution": "Select Recording Resolution",
     "custom_video_bitrate": "Custom Video Bitrate (kbps)",

@@ -1,6 +1,6 @@
 import flet as ft
 
-from ....core.platforms.platform_handlers import get_platform_info
+from ....core.platforms.platform_handlers import get_platform_choices, get_platform_info
 from ....models.media.audio_format_model import AudioFormat
 from ....models.media.video_format_model import VideoFormat
 from ....models.media.video_quality_model import VideoQuality
@@ -36,13 +36,28 @@ class RecordingDialog:
         segment_time = config.get_value("segment_time", "video_segment_time", 1800)
         only_notify_no_record = config.get_value("only_notify_no_record", default=False)
         flv_use_direct_download = config.get_value("flv_use_direct_download", default=False)
+        default_auto_monitor = bool(config.get_value("monitor_status", "monitor_status_on_add", True))
+
+        platform_choices = get_platform_choices()
+        platform_urls = dict(platform_choices)
+        initial_url = (initial_values.get("url") or "").strip()
+        initial_platform_name, _ = get_platform_info(initial_url) if initial_url else (None, None)
+        if initial_platform_name not in platform_urls:
+            initial_platform_name = None
+        huya_platform_name = next((name for name, url in platform_choices if "huya.com" in url), None)
+        default_platform_name = (
+            initial_platform_name
+            if self.recording
+            else (huya_platform_name or (platform_choices[0][0] if platform_choices else None))
+        )
+        default_platform_url = platform_urls.get(default_platform_name)
 
         async def on_url_change(_):
             """Enable or disable the submit button based on whether the URL field is filled."""
             url_value = url_field.value.strip() if url_field.value else ""
             batch_value = batch_input.value.strip() if batch_input.value else ""
             is_active = utils.is_valid_url(url_value) or utils.contains_url(batch_value)
-            dialog.actions[1].disabled = not is_active
+            submit_button.disabled = not is_active
             self.page.update()
 
         async def update_format_options(e):
@@ -55,14 +70,38 @@ class RecordingDialog:
             record_format_field.update()
             video_bitrate_field.update()
 
+        initial_url_value = initial_values.get("url") or ("" if self.recording else (default_platform_url or ""))
         url_field = ft.TextField(
             label=self._["input_live_link"],
             hint_text=self._["example"] + "：https://www.example.com/xxxxxx",
             border_radius=5,
             filled=False,
             expand=True,
-            value=initial_values.get("url"),
+            value=initial_url_value,
             on_change=on_url_change,
+        )
+        if initial_url_value:
+            url_field.selection = ft.TextSelection(
+                base_offset=len(initial_url_value), extent_offset=len(initial_url_value)
+            )
+
+        async def on_platform_select(e):
+            selected_url = platform_urls.get(e.control.value)
+            if not selected_url:
+                return
+            url_field.value = selected_url
+            url_field.update()
+            await on_url_change(e)
+
+        platform_dropdown = ft.Dropdown(
+            label=self._["select_platform"],
+            options=[ft.dropdown.DropdownOption(name) for name in platform_urls],
+            border_radius=5,
+            filled=False,
+            value=default_platform_name,
+            on_select=on_platform_select,
+            width=500,
+            menu_height=300,
         )
 
         streamer_name_field = ft.TextField(
@@ -344,6 +383,7 @@ class RecordingDialog:
                                 content=ft.Column(
                                     [
                                         ft.Container(margin=ft.Margin.only(top=10)),
+                                        platform_dropdown,
                                         url_field,
                                         streamer_name_field,
                                         format_row,
@@ -431,7 +471,11 @@ class RecordingDialog:
                         "speed": "X KB/s",
                         "segment_record": segment_input.visible,
                         "segment_time": segment_input.value,
-                        "monitor_status": initial_values.get("monitor_status", False),
+                        "monitor_status": (
+                            bool(monitor_status_switch.value)
+                            if self.recording is None
+                            else initial_values.get("monitor_status", False)
+                        ),
                         "display_title": display_title,
                         "scheduled_recording": scheduled_setting_dropdown.value == "true",
                         "scheduled_start_time": ",".join([str(i.value) for i in time_inputs]),
@@ -521,7 +565,11 @@ class RecordingDialog:
                         "quality_info": self._[VideoQuality.OD],
                         "title": title,
                         "display_title": display_title,
-                        "monitor_status": False,
+                        "monitor_status": (
+                            bool(monitor_status_switch.value)
+                            if self.recording is None
+                            else initial_values.get("monitor_status", False)
+                        ),
                     }
                     batch_url_list.append(url.strip())
                     recordings_info.append(recording_info)
@@ -538,6 +586,37 @@ class RecordingDialog:
             icon=ft.Icons.CLOSE, icon_color=ft.Colors.PRIMARY, tooltip=self._["close"], on_click=close_dialog
         )
 
+        async def on_monitor_status_change(e):
+            self.app.settings.user_config["monitor_status_on_add"] = bool(e.control.value)
+            await self.app.config_manager.save_user_config(self.app.settings.user_config)
+
+        monitor_status_switch = ft.Switch(
+            value=default_auto_monitor,
+            active_color=ft.Colors.PRIMARY,
+            on_change=on_monitor_status_change,
+        )
+        monitor_status_row = ft.Row(
+            [
+                monitor_status_switch,
+                ft.Text(self._["monitor_status_on_add"], size=13),
+            ],
+            spacing=6,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        )
+
+        cancel_button = ft.TextButton(content=self._["cancel"], on_click=close_dialog)
+        submit_button = ft.TextButton(
+            content=self._["sure"],
+            on_click=on_confirm,
+            disabled=not (
+                utils.is_valid_url(url_field.value or "") or utils.contains_url(batch_input.value or "")
+            ),
+        )
+        dialog_actions = []
+        if self.recording is None:
+            dialog_actions.append(monitor_status_row)
+        dialog_actions.append(ft.Row([cancel_button, submit_button], spacing=4))
+
         title_text = self._["edit_record"] if self.recording else self._["add_record"]
         dialog = ft.AlertDialog(
             open=True,
@@ -552,18 +631,17 @@ class RecordingDialog:
                 width=500,
             ),
             content=tabs,
-            actions=[
-                ft.TextButton(content=self._["cancel"], on_click=close_dialog),
-                ft.TextButton(content=self._["sure"], on_click=on_confirm, disabled=self.recording is None),
-            ],
-            actions_alignment=ft.MainAxisAlignment.END,
+            actions=dialog_actions,
+            actions_alignment=(
+                ft.MainAxisAlignment.SPACE_BETWEEN if self.recording is None else ft.MainAxisAlignment.END
+            ),
             shape=ft.RoundedRectangleBorder(radius=10),
         )
 
         url_field.autofocus = True
 
         async def on_url_submit(e):
-            if not dialog.actions[1].disabled:
+            if not submit_button.disabled:
                 await on_confirm(e)
 
         url_field.on_submit = on_url_submit

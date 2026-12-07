@@ -75,75 +75,109 @@ def get_platform_handler(
     return None
 
 
-def get_platform_info(record_url: str) -> tuple:
-    platform_map = {
-        "douyin.com/": ("抖音直播", "douyin"),
-        "https://www.tiktok.com/": ("TikTok直播", "tiktok"),
-        "https://live.kuaishou.com/": ("快手直播", "kuaishou"),
-        "https://www.huya.com/": ("虎牙直播", "huya"),
-        "https://www.douyu.com/": ("斗鱼直播", "douyu"),
-        "https://www.yy.com/": ("YY直播", "yy"),
-        "https://live.bilibili.com/": ("B站直播", "bilibili"),
-        "https://www.xiaohongshu.com/": ("小红书直播", "xiaohongshu"),
-        "xhslink.com/": ("小红书直播", "xhs"),
-        "https://www.bigo.tv/": ("Bigo直播", "bigo"),
-        "https://app.blued.cn/": ("Blued直播", "blued"),
-        "sooplive.co.kr/": ("SOOP", "sooplive"),
-        "sooplive.com/": ("SOOP", "sooplive"),
-        "play.sooplive.com/": ("SOOP", "sooplive"),
-        "cc.163.com/": ("网易CC直播", "netease"),
-        "qiandurebo.com/": ("千度热播", "qiandurebo"),
-        "pandalive.co.kr/": ("PandaTV", "pandalive"),
-        "fm.missevan.com/": ("猫耳FM直播", "maoerfm"),
-        "winktv.co.kr/": ("WinkTV", "winktv"),
-        "flextv.co.kr/": ("FlexTV", "flextv"),
-        "ttinglive.com/": ("FlexTV", "flextv"),
-        "look.163.com/": ("Look直播", "look"),
-        "popkontv.com/": ("PopkonTV", "popkontv"),
-        "twitcasting.tv/": ("TwitCasting", "twitcasting"),
-        "live.baidu.com/": ("百度直播", "baidu"),
-        "weibo.com/": ("微博直播", "weibo"),
-        "kugou.com/": ("酷狗直播", "kugou"),
-        "twitch.tv/": ("TwitchTV", "twitch"),
-        "liveme.com/": ("LiveMe", "liveme"),
-        "huajiao.com/": ("花椒直播", "huajiao"),
-        "7u66.com/": ("流星直播", "liuxing"),
-        "showroom-live.com/": ("ShowRoom", "showroom"),
-        "live.acfun.cn/": ("Acfun", "acfun"),
-        "tlclw.com/": ("畅聊直播", "changliao"),
-        "ybw1666.com/": ("音播直播", "yingbo"),
-        "inke.cn/": ("映客直播", "inke"),
-        "zhihu.com/": ("知乎直播", "zhihu"),
-        "chzzk.naver.com/": ("CHZZK", "chzzk"),
-        "haixiutv.com/": ("嗨秀直播", "haixiu"),
-        "vvxqiu.com/": ("VV星球", "vvxq"),
-        "17.live/": ("17Live", "17live"),
-        "lang.live/": ("浪Live", "lang"),
-        "m.pp.weimipopo.com/": ("漂漂直播", "piaopiao"),
-        ".6.cn/": ("六间房直播", "6room"),
-        "lehaitv.com/": ("乐嗨直播", "lehai"),
-        "h.catshow168.com/": ("花猫直播", "catshow"),
-        "live.shopee": ("shopee", "shopee"),
-        ".shp.": ("shopee", "shopee"),
-        "youtube.com/": ("Youtube", "youtube"),
-        "tb.cn": ("淘宝直播", "taobao"),
-        "tbzb.taobao.com": ("淘宝直播", "taobao"),
-        "3.cn": ("京东直播", "jd"),
-        "faceit.com": ("faceit", "faceit"),
-        "lailianjie.com": ("连接直播", "lianjie"),
-        "miguvideo.com": ("咪咕直播", "migu"),
-        "imkktv.com": ("来秀直播", "laixiu"),
-        "picarto.tv": ("Picarto", "picarto"),
-        "xcqrkj.com": ("心动热播", "xindongrebo"),
-        ".m3u8": ("自定义录制直播", "custom"),
-        ".flv": ("自定义录制直播", "custom"),
-    }
+PLATFORM_MAP = {
+    "douyin.com/": ("抖音直播", "douyin"),
+    "https://www.tiktok.com/": ("TikTok直播", "tiktok"),
+    "https://live.kuaishou.com/": ("快手直播", "kuaishou"),
+    "https://www.huya.com/": ("虎牙直播", "huya"),
+    "https://www.douyu.com/": ("斗鱼直播", "douyu"),
+    "https://www.yy.com/": ("YY直播", "yy"),
+    "https://live.bilibili.com/": ("B站直播", "bilibili"),
+    "https://www.xiaohongshu.com/": ("小红书直播", "xiaohongshu"),
+    "xhslink.com/": ("小红书直播", "xhs"),
+    "https://www.bigo.tv/": ("Bigo直播", "bigo"),
+    "https://app.blued.cn/": ("Blued直播", "blued"),
+    "sooplive.co.kr/": ("SOOP", "sooplive"),
+    "sooplive.com/": ("SOOP", "sooplive"),
+    "play.sooplive.com/": ("SOOP", "sooplive"),
+    "cc.163.com/": ("网易CC直播", "netease"),
+    "qiandurebo.com/": ("千度热播", "qiandurebo"),
+    "pandalive.co.kr/": ("PandaTV", "pandalive"),
+    "fm.missevan.com/": ("猫耳FM直播", "maoerfm"),
+    "winktv.co.kr/": ("WinkTV", "winktv"),
+    "flextv.co.kr/": ("FlexTV", "flextv"),
+    "ttinglive.com/": ("FlexTV", "flextv"),
+    "look.163.com/": ("Look直播", "look"),
+    "popkontv.com/": ("PopkonTV", "popkontv"),
+    "twitcasting.tv/": ("TwitCasting", "twitcasting"),
+    "live.baidu.com/": ("百度直播", "baidu"),
+    "weibo.com/": ("微博直播", "weibo"),
+    "kugou.com/": ("酷狗直播", "kugou"),
+    "twitch.tv/": ("TwitchTV", "twitch"),
+    "liveme.com/": ("LiveMe", "liveme"),
+    "huajiao.com/": ("花椒直播", "huajiao"),
+    "7u66.com/": ("流星直播", "liuxing"),
+    "showroom-live.com/": ("ShowRoom", "showroom"),
+    "live.acfun.cn/": ("Acfun", "acfun"),
+    "tlclw.com/": ("畅聊直播", "changliao"),
+    "ybw1666.com/": ("音播直播", "yingbo"),
+    "inke.cn/": ("映客直播", "inke"),
+    "zhihu.com/": ("知乎直播", "zhihu"),
+    "chzzk.naver.com/": ("CHZZK", "chzzk"),
+    "haixiutv.com/": ("嗨秀直播", "haixiu"),
+    "vvxqiu.com/": ("VV星球", "vvxq"),
+    "17.live/": ("17Live", "17live"),
+    "lang.live/": ("浪Live", "lang"),
+    "m.pp.weimipopo.com/": ("漂漂直播", "piaopiao"),
+    ".6.cn/": ("六间房直播", "6room"),
+    "lehaitv.com/": ("乐嗨直播", "lehai"),
+    "h.catshow168.com/": ("花猫直播", "catshow"),
+    "live.shopee": ("shopee", "shopee"),
+    ".shp.": ("shopee", "shopee"),
+    "youtube.com/": ("Youtube", "youtube"),
+    "tb.cn": ("淘宝直播", "taobao"),
+    "tbzb.taobao.com": ("淘宝直播", "taobao"),
+    "3.cn": ("京东直播", "jd"),
+    "faceit.com": ("faceit", "faceit"),
+    "lailianjie.com": ("连接直播", "lianjie"),
+    "miguvideo.com": ("咪咕直播", "migu"),
+    "imkktv.com": ("来秀直播", "laixiu"),
+    "picarto.tv": ("Picarto", "picarto"),
+    "xcqrkj.com": ("心动热播", "xindongrebo"),
+    ".m3u8": ("自定义录制直播", "custom"),
+    ".flv": ("自定义录制直播", "custom"),
+}
 
-    for key, value in platform_map.items():
+# Base URLs used when the platform key in PLATFORM_MAP is a suffix or an
+# abbreviated domain instead of a full URL.
+_PLATFORM_BASE_URL_OVERRIDES = {
+    "douyin.com/": "https://live.douyin.com/",
+    "live.shopee": "https://live.shopee.com/",
+}
+
+
+def get_platform_info(record_url: str) -> tuple:
+    for key, value in PLATFORM_MAP.items():
         if key in record_url:
             return value[0], value[1]
 
     return None, None
+
+
+def _get_platform_base_url(key: str) -> str | None:
+    override = _PLATFORM_BASE_URL_OVERRIDES.get(key)
+    if override:
+        return override
+    if key.startswith(("http://", "https://")):
+        return key
+    if key.startswith(".") or "." not in key:
+        return None
+    return f"https://{key}"
+
+
+def get_platform_choices() -> list[tuple[str, str]]:
+    """Return unique (platform name, base URL) pairs for platform selectors."""
+    choices: list[tuple[str, str]] = []
+    seen_names: set[str] = set()
+    for key, (name, _platform_key) in PLATFORM_MAP.items():
+        if name in seen_names:
+            continue
+        url = _get_platform_base_url(key)
+        if not url:
+            continue
+        seen_names.add(name)
+        choices.append((name, url))
+    return choices
 
 
 __all__ = [
@@ -201,6 +235,7 @@ __all__ = [
     "YiqiLiveHandler",
     "YoutubeHandler",
     "ZhihuHandler",
+    "get_platform_choices",
     "get_platform_handler",
     "get_platform_info",
 ]

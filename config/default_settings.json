@@ -31,6 +31,7 @@
     "stream_start_notification_enabled": false,
     "stream_end_notification_enabled": false,
     "only_notify_no_record": false,
+    "monitor_status_on_add": true,
     "custom_notification_title": "",
     "custom_stream_start_content": "",
     "custom_stream_end_content": "",

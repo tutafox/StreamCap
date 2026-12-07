@@ -79,6 +79,8 @@
   },
   "recording_dialog": {
     "input_live_link": "输入直播间地址",
+    "select_platform": "选择直播平台",
+    "monitor_status_on_add": "添加后自动监控录制",
     "example": "例如",
     "select_resolution": "选择录制清晰度",
     "custom_video_bitrate": "自定义视频码率（kbps）",
