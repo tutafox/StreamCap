@@ -14,6 +14,7 @@ APP_NAME = "StreamCap"
 ROOT = Path(__file__).resolve().parents[1]
 FLET_ARCHIVE_DIR = ROOT / "build" / "flet_desktop_app"
 VENDOR_DIR = ROOT / "vendor"
+TOP_LEVEL_DATA_DIRS = ("assets", "config", "locales", "ffmpeg", "node")
 
 
 def detect_target_platform() -> str:
@@ -153,6 +154,25 @@ def pyinstaller_command(args: argparse.Namespace, target_platform: str) -> list[
     return command
 
 
+def prepare_portable_layout(app_dir: Path) -> None:
+    """Move runtime data beside the exe and create the writable logs dir."""
+    internal_dir = app_dir / "_internal"
+    for name in TOP_LEVEL_DATA_DIRS:
+        source = internal_dir / name
+        target = app_dir / name
+        if source.is_dir():
+            if target.exists():
+                shutil.rmtree(target)
+            shutil.move(str(source), str(target))
+    (app_dir / "logs").mkdir(parents=True, exist_ok=True)
+
+
+def copy_portable_package(app_dir: Path, output_dir: Path) -> None:
+    """Copy the finished portable folder, keeping existing user config/files."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(app_dir, output_dir, dirs_exist_ok=True)
+
+
 def run_build(args: argparse.Namespace) -> None:
     target_platform = args.platform or detect_target_platform()
     host_platform = detect_target_platform()
@@ -177,8 +197,17 @@ def run_build(args: argparse.Namespace) -> None:
         hide_launcher_dock_icon(app_path)
         print(f"Built app: {app_path}")
         print(f"Run with: open {app_path}")
-    else:
-        print(f"Built app: {ROOT / 'dist' / APP_NAME / f'{APP_NAME}.exe'}")
+        return
+
+    dist_app_dir = ROOT / "dist" / APP_NAME
+    prepare_portable_layout(dist_app_dir)
+
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    if output_dir != dist_app_dir.resolve():
+        copy_portable_package(dist_app_dir, output_dir)
+
+    print(f"Built app: {dist_app_dir / f'{APP_NAME}.exe'}")
+    print(f"Portable package: {output_dir}")
 
 
 def hide_launcher_dock_icon(app_path: Path) -> None:
@@ -215,6 +244,11 @@ def parse_args() -> argparse.Namespace:
         help="Do not bundle vendor Node.js even if present.",
     )
     parser.add_argument("--no-clean", dest="clean", action="store_false", help="Do not pass --clean to PyInstaller.")
+    parser.add_argument(
+        "--output-dir",
+        default=str(ROOT / APP_NAME),
+        help=f"Portable output directory. Default: {ROOT / APP_NAME}",
+    )
     parser.set_defaults(bundle_ffmpeg=True, bundle_node=True, clean=True)
     return parser.parse_args()
 

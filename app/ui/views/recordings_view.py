@@ -519,7 +519,7 @@ class RecordingsPage(PageBase):
                     record_format=user_config.get("video_format", "TS"),
                     segment_record=user_config.get("segmented_recording_enabled", False),
                     segment_time=user_config.get("video_segment_time", "1800"),
-                    monitor_status=True,
+                    monitor_status=recording_info.get("monitor_status", False),
                     scheduled_recording=user_config.get("scheduled_recording", False),
                     scheduled_start_time=user_config.get("scheduled_start_time"),
                     monitor_hours=user_config.get("monitor_hours"),
@@ -660,7 +660,20 @@ class RecordingsPage(PageBase):
         self.page.update()
 
     async def export_recordings_on_click(self, _e):
-        """Export the recording list grouped by platform to a txt file."""
+        """Export the recording list to a txt file in a user-selected folder."""
+        folder_picker = ft.FilePicker()
+        try:
+            save_dir = await folder_picker.get_directory_path()
+        except RuntimeError as e:
+            logger.error(f"Failed to open export folder picker: {e}")
+            await self.app.snack_bar.show_snack_bar(
+                self._["export_path_select_failed_tip"], bgcolor=ft.Colors.ERROR
+            )
+            return
+
+        if not save_dir:
+            return
+
         try:
             with open(self.app.config_manager.recordings_config_path, "r", encoding="utf-8") as file:
                 recordings = json.load(file)
@@ -678,7 +691,6 @@ class RecordingsPage(PageBase):
                     platform = platform or platform_key or "Unknown"
                 platform_groups.setdefault(platform, []).append(f"{url}\t\t\t{streamer_name}")
 
-            save_dir = self.app.settings.get_video_save_path()
             os.makedirs(save_dir, exist_ok=True)
             export_path = os.path.join(save_dir, f"recordings_export_{time.strftime('%Y%m%d_%H%M%S')}.txt")
 

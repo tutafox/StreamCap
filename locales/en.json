@@ -53,6 +53,7 @@
     "export_recording_list": "Export Recording List",
     "export_recording_list_success_tip": "Recording list exported successfully!",
     "export_recording_list_failed_tip": "Failed to export recording list!",
+    "export_path_select_failed_tip": "Could not open the folder picker. Please check permissions!",
     "refresh_success_tip": "Tip: Refresh successful",
     "batch_delete_confirm_tip": "Are you sure you want to delete all selected recordings?",
     "clear_all_confirm_tip": "Are you sure you want to clear all recordings?",

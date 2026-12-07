@@ -41,18 +41,27 @@ open dist/StreamCap.app
 Windows 打包完成后产物为：
 
 ```text
-dist/StreamCap/
+StreamCap/
 ├─ StreamCap.exe
+├─ assets/
+├─ config/
+├─ locales/
+├─ ffmpeg/
+├─ node/
+├─ logs/
 └─ _internal/
-   ├─ assets/
-   ├─ config/
-   ├─ locales/
-   └─ ...
+   └─ Python 运行时、DLL、Flet 运行包等
 ```
 
-Windows 使用 PyInstaller one-dir 结构：外层保留 `StreamCap.exe` 作为用户入口，运行依赖、资源文件和 DLL 放在 `_internal` 目录中。
+`scripts/build.py` 默认会把成品复制到项目根目录的 `StreamCap/`，也可以指定：
 
-GitHub Actions 会自动把上传的 artifact 打成 zip，因此工作流直接上传 `dist` 下的应用目录，不再预先生成内层 zip。下载 `StreamCap-windows.zip` 后解压一次即可得到 `StreamCap` 文件夹。
+```bash
+python scripts/build.py --output-dir "D:\some\path\StreamCap"
+```
+
+Windows 使用 PyInstaller one-dir 结构：`StreamCap.exe` 是入口，`_internal` 存放 Python 运行时、DLL 和 Flet 运行包；`assets`、`config`、`locales`、`ffmpeg`、`node` 放在 exe 同级，方便直接查看和修改配置。
+
+GitHub Actions 会自动把上传的 artifact 打成 zip，因此工作流直接上传打包后的应用目录，不再预先生成内层 zip。下载 `StreamCap-windows.zip` 后解压一次即可得到 `StreamCap` 文件夹。
 
 ## macOS 架构
 
@@ -182,16 +191,22 @@ open dist/StreamCap.app
 
 ## 用户数据目录
 
-打包运行时，配置、日志、FFmpeg、Node.js 等可变数据不会写入应用包或安装目录。
-
-位置：
+macOS 打包运行时，配置、日志、FFmpeg、Node.js 等可变数据写入用户数据目录：
 
 ```text
-macOS:   ~/Library/Application Support/StreamCap
-Windows: %APPDATA%\StreamCap
+macOS: ~/Library/Application Support/StreamCap
 ```
 
-Windows 默认录制保存目录为 `StreamCap.exe` 同级目录下的 `downloads`，避免大文件写入 C 盘用户数据目录。用户在设置页手动选择保存目录后，以用户设置为准。
+Windows 便携版所有程序数据都保存在 `StreamCap.exe` 同目录，不再写入 `%APPDATA%\StreamCap`：
+
+```text
+<StreamCap.exe 所在目录>/config
+<StreamCap.exe 所在目录>/logs
+<StreamCap.exe 所在目录>/ffmpeg
+<StreamCap.exe 所在目录>/node
+```
+
+Windows 默认录制保存目录为 `StreamCap.exe` 同级目录下的 `downloads`。用户在设置页手动选择保存目录后，以用户设置为准。
 
 源码运行时仍使用项目目录，方便开发调试。
 

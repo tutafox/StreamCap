@@ -3,7 +3,7 @@ from typing import cast
 
 import flet as ft
 
-from ..themes import ThemeManager
+from ..themes import PopupColorItem, ThemeManager
 
 
 class ControlGroup:
@@ -132,12 +132,36 @@ class LeftNavigationMenu(ft.Column):
                 icon_color=ft.Colors.PRIMARY,
             )
 
+        theme_color_options = [
+            "deeppurple",
+            "purple",
+            "indigo",
+            "blue",
+            "teal",
+            "deeporange",
+            "orange",
+            "pink",
+            "brown",
+            "bluegrey",
+            "green",
+            "cyan",
+            "lightblue",
+            "",
+        ]
+        self.theme_color_button = ft.PopupMenuButton(
+            icon=ft.Icons.COLOR_LENS_OUTLINED,
+            icon_color=ft.Colors.PRIMARY,
+            tooltip=self._["theme_color"],
+            items=[PopupColorItem(color=color, name=color or self._["colors"]) for color in theme_color_options],
+        )
+
         self.bottom_controls = ft.Column(
             controls=[
                 ft.Row(
                     controls=[
                         self.dark_light_icon,
                         self.dark_light_text,
+                        self.theme_color_button,
                     ],
                     alignment=ft.MainAxisAlignment.START,
                 ),

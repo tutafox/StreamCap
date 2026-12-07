@@ -53,6 +53,7 @@
     "export_recording_list": "导出录制列表",
     "export_recording_list_success_tip": "导出录制列表成功！",
     "export_recording_list_failed_tip": "导出录制列表失败！",
+    "export_path_select_failed_tip": "无法打开目录选择器，请检查系统权限！",
     "refresh_success_tip": "提示：刷新成功",
     "batch_delete_confirm_tip": "您确定要删除所有全部已选中的录制列表吗？",
     "clear_all_confirm_tip": "您确定要清空录制列表吗？",
