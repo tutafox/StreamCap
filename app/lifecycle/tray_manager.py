@@ -48,18 +48,22 @@ class TrayManager:
                 page.update()
 
             def on_exit(_icon, _item):
+                from .app_close_handler import exit_app
+
                 self.is_running = False
-                on_restore(_icon, _item)
-                if hasattr(self.app, "close_confirm_dialog"):
-                    self.app.close_confirm_dialog.open = True
-                    page.update()
+                save_progress_overlay = getattr(self.app, "save_progress_overlay", None)
+                page.run_task(exit_app, page, self.app, save_progress_overlay)
 
             language = self.app.language_manager.language
             _ = {}
             for key in ("tray_manager", "base"):
                 _.update(language.get(key, {}))
-
-            menu = pystray.Menu(pystray.MenuItem(_["restore"], on_restore), pystray.MenuItem(_["exit"], on_exit))
+            # default=True 让该项响应左键单击
+            # visible=False 让该项不出现在右键菜单中（可选，如果希望右键菜单里也保留则去掉）
+            menu = pystray.Menu(
+                pystray.MenuItem(_["restore"], on_restore, default=True, visible=False),
+                pystray.MenuItem(_["exit"], on_exit)
+            )
 
             self.icon = pystray.Icon("StreamCap", self.create_image(), "StreamCap", menu)
             self.is_running = True

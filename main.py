@@ -12,7 +12,7 @@ from app.auth.auth_manager import AuthManager
 from app.core.runtime.backend_services import BackendServices
 from app.core.runtime.bundled_env import patch_macos_flet_launcher, setup_bundled_flet_view
 from app.core.runtime.paths import prepend_user_bin_dirs, resource_dir
-from app.lifecycle.app_close_handler import handle_app_close
+from app.lifecycle.app_close_handler import exit_app, minimize_to_tray
 from app.lifecycle.tray_manager import TrayManager
 from app.ui.components.common.save_progress_overlay import SaveProgressOverlay
 from app.ui.layout.responsive_layout import setup_responsive_layout
@@ -101,7 +101,7 @@ def handle_window_event(page: ft.Page, app: App, save_progress_overlay: "SavePro
                 app.settings.user_config["window_width"] = page.window.width
                 app.settings.user_config["window_height"] = page.window.height
                 await app.config_manager.save_user_config(app.settings.user_config)
-            await handle_app_close(page, app, save_progress_overlay)
+            await minimize_to_tray(page, app)
 
     return on_window_event
 
@@ -155,6 +155,7 @@ async def main(page: ft.Page) -> None:
         page.theme_mode = ft.ThemeMode.LIGHT
 
     save_progress_overlay = SaveProgressOverlay(app)
+    app.save_progress_overlay = save_progress_overlay
     page.overlay.append(save_progress_overlay.overlay)
 
     async def load_app():
